@@ -38,17 +38,15 @@ async def lifespan(app: FastAPI):
     startup_sync = asyncio.create_task(sync_shuttle_timetables())
     startup_holidays = asyncio.create_task(refresh_holidays())
 
-    yield  # FastAPI가 실행 중인 동안 유지됨
+    yield
 
     startup_sync.cancel()
     startup_holidays.cancel()
     stop_scheduler()
 
-    # 애플리케이션 종료 시 로그 출력
     logger.info("🛑 서비스 종료:")
 
 
-# lifespan 적용
 app = FastAPI(lifespan=lifespan, root_path=Config.ROOT_PATH)
 app.include_router(bus_router)
 app.include_router(shuttle_admin_router)

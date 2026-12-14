@@ -5,24 +5,20 @@ import os
 import logging
 from dotenv import load_dotenv
 
-# 환경 변수 로딩
 load_dotenv()
 
-# 현재 파일이 위치한 디렉터리 (config 폴더의 절대 경로)
 CONFIG_DIR = os.path.dirname(__file__)
 CONFIG_DIR = os.path.abspath(CONFIG_DIR)
 
 SERVICE_DIR = os.path.abspath(os.path.join(CONFIG_DIR, "../.."))
-# 로깅 설정
 logger = logging.getLogger("sandol_static_info_service")
-logger.setLevel(logging.DEBUG)  # 모든 로그 기록
+logger.setLevel(logging.DEBUG)
 
 console_handler = logging.StreamHandler()
 if os.getenv("DEBUG", "False").lower() == "true":
-    console_handler.setLevel(logging.DEBUG)  # DEBUG 이상 출력
+    console_handler.setLevel(logging.DEBUG)
 else:
-    # DEBUG 모드가 아닐 때는 INFO 이상만 출력
-    console_handler.setLevel(logging.INFO)  # INFO 이상만 출력
+    console_handler.setLevel(logging.INFO)
 console_formatter = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
 console_handler.setFormatter(console_formatter)
 
@@ -101,7 +97,6 @@ class Config:
     ADMIN_SESSION_KEY: str = os.getenv("ADMIN_SESSION_KEY", "")
     ADMIN_SESSION_TTL_SECONDS: int = int(os.getenv("ADMIN_SESSION_TTL_SECONDS", "3600"))
 
-    # 조직도 원본. 관리자 편집(원자적 교체)을 위해 운영에선 디렉터리째 rw 마운트한다.
     SCHOOL_INFO_PATH: str = os.getenv(
         "SCHOOL_INFO_PATH", os.path.join(CONFIG_DIR, "school_info.json")
     )

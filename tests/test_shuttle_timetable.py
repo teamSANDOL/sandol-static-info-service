@@ -1,7 +1,6 @@
 """셔틀 시간표 파이프라인 자체 점검. 실행: python tests/test_shuttle_timetable.py
 
-PDF 다운로드와 파싱은 모킹합니다. 파서 자체의 추출 정확도는 실제 PDF 69건
-(2024년 이후 iBook 등록분) 전수 검증으로 확인했으며, 여기서는 파이프라인
+PDF 다운로드와 파싱은 모킹합니다. 파서 자체의 추출 정확도는 다루지 않고, 파이프라인
 (해시 가드, 사용자 수정본 우선, 저장/조회, 날짜 필터)만 봅니다.
 """
 
@@ -92,7 +91,6 @@ def check_parser_helpers():
     # 정왕역↔2캠은 직행이 없어 본교 경유를 채워 넣는다 (상수 표에 직행이 없음)
     assert _canon_direction("정왕역 ↔ 제2캠퍼스") == "정왕역 → 본교 → 제2캠퍼스"
     assert _canon_direction("제2캠퍼스 출발") is None  # 장소 하나뿐이면 확정하지 않음
-    # 장소가 하나뿐인 조각은 방향으로 확정하지 않는다
     assert _canon_direction("본교↔") is None
     # 확정된 방향은 전부 상수 표에 있어야 한다
     for h in (
@@ -142,7 +140,7 @@ def check_user_override():
     )
     store = sto.load_store()
     assert store["사용자수정"]["source"] == "user"
-    # PUT 본문 title이 버려지던 버그(F7) 회귀 방지
+    # PUT 본문 title이 버려지던 버그 회귀 방지
     assert store["사용자수정"]["title"] == "직접 제목"
     assert store["사용자수정"]["updated_by"] == "sub-1"
 
