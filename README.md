@@ -91,7 +91,7 @@ iBook 뷰어가 보여주는 이미지 대신 **원본 PDF**(`/web/RawFileList`)
 
 **파서가 읽는 레이아웃**: (A) 『정왕역 ↔ 본교』 시-분 격자표 — 분 셀에 세로 괘선이 없어 `extract_tables`로는 안 읽히므로, `'시간'` 머리글 좌우의 세로 괘선으로 시 열을 잡고 좌측=하교/우측=등교로 가릅니다. (B) 『제2캠퍼스 ↔ 본교 ↔ 정왕역』 표 — `HH:MM` 리터럴이라 열 머리글에서 방향만 정합니다. (C) `'<장소> 출발'` 열 머리글을 쓰는 2캠 전용 문서.
 
-**검증**: 2024년 이후 iBook 등록분 PDF 69건 전수 기준으로, 원문의 모든 `HH:MM` 리터럴과 격자표 분 셀 개수가 결과와 일치함을 확인했습니다. 방향을 6개 상수 중 하나로 확정하지 못한 건(표 머리글이 괘선에 잘린 소수 문서)은 버리고 개수만 `WARNING` 로그로 남깁니다.
+방향을 6개 상수 중 하나로 확정하지 못한 건(표 머리글이 괘선에 잘린 소수 문서)은 버리고 개수만 `WARNING` 로그로 남깁니다.
 
 trip 1건의 필드: `route`, `direction`, `origin`, `destination`, `via[]`, `day_type`, `day_note`, `departure_time`(HH:MM), `departure_time_end`(수시운행 범위), `valid_from`/`valid_to`(운행 기간 시작/종료, `MM-DD`), `period_note`(운행 기간/근무형태 원문, 예: `"정상근무 8.25~8.31"`), `boarding_place`, `note`, `kind`(`fixed` 정시 1편 / `frequent` 수시운행 구간 / `arrival_board` 정시 출발 대신 도착버스에 탑승하는 구간, 종료=막차. 생략하면 종료 시각이 있으면 `frequent`, 없으면 `fixed`). `direction`은 `app/config/shuttle_routes.py`의 6개 상수 중 하나이며 `route`/`origin`/`via`/`destination`은 그 표에서 채워집니다 (파서는 방향만 확정).
 
@@ -150,8 +150,8 @@ trip 1건의 필드: `route`, `direction`, `origin`, `destination`, `via[]`, `da
 
 ### 관리자 화면 (`/static-info/admin`)
 
-1. Keycloak 운영 콘솔(realm `Sandori`)에서 static-info 전용 confidential client를 만들고, Standard flow와 PKCE(S256)를 켜고, redirect URI `https://<서비스 도메인>/static-info/admin-oauth/callback`을 등록합니다.
-2. 서버 `sandol-static-info-service/.env`(루트 compose의 env_file)에 `ADMIN_PANEL_ENABLED=true`, `KC_CLIENT_ID`, `KC_CLIENT_SECRET`, `ADMIN_SESSION_KEY`(Fernet 키)를 넣습니다. `STATIC_INFO_PUBLIC_BASE_URL`, `KC_SERVER_URL`, `KC_JWKS_URL`, `KC_TOKEN_URL`, `DATA_DIR`, `SCHOOL_INFO_PATH`는 루트 compose가 `SERVICE_DOMAIN` 기준으로 채웁니다.
+1. Keycloak 콘솔의 해당 realm에서 static-info 전용 confidential client를 만들고, Standard flow와 PKCE(S256)를 켜고, redirect URI `https://<서비스 도메인>/static-info/admin-oauth/callback`을 등록합니다.
+2. 서버 `sandol-static-info-service/.env`(루트 compose의 env_file)에 `ADMIN_PANEL_ENABLED=true`, `KC_CLIENT_ID`, `KC_CLIENT_SECRET`, `ADMIN_SESSION_KEY`(Fernet 키)를 넣습니다. `STATIC_INFO_PUBLIC_BASE_URL`, `KC_SERVER_URL`, `KC_JWKS_URL`, `KC_TOKEN_URL`은 루트 compose가 `SERVICE_DOMAIN` 기준으로 채웁니다.
 3. `docker compose up -d --no-deps static-info-service`로 재생성합니다.
 
 값이 하나라도 비어 있으면 관리자 화면은 마운트되지 않고 `/static-info/admin`은 404입니다(fail-closed). 로그인은 `global_admin` 또는 `shuttle_admin` 롤이 있는 계정만 성공하며, `shuttle_admin`은 "셔틀 시간표" 메뉴만 쓸 수 있고(제휴 식당·식당 이미지·조직도·감사 로그는 `global_admin` 전용, force 동기화도 `global_admin` 전용) 로그인 이전 세션은 재로그인이 필요합니다. 롤 판정은 로그인할 때만 하고, 롤을 회수해도 세션 수명(`ADMIN_SESSION_TTL_SECONDS`, 기본 3600초) 동안은 접근이 남습니다.

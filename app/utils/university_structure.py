@@ -105,7 +105,7 @@ class UniversityStructure(BaseModel):
                 찾은 조직이 OrganizationGroup인 경우 하위 조직을 리스트로 반환
                 찾지 못한 경우 None 반환
         """
-        parts = query.strip("/").split("/")  # '/'가 끝에 있으면 제거 후 분리
+        parts = query.strip("/").split("/")
         return self._bfs_search(self.root, parts)
 
     def _bfs_search(
@@ -132,31 +132,27 @@ class UniversityStructure(BaseModel):
         queue = deque([(current_node, parts)])  # (현재 노드, 남은 parts)
 
         while queue:
-            node, remaining_parts = queue.popleft()  # 큐에서 노드 꺼내기
+            node, remaining_parts = queue.popleft()
 
-            # 경로가 모두 탐색된 경우, 현재 노드를 반환
             if not remaining_parts:
                 return node
 
-            # 현재 노드가 OrganizationGroup인 경우 하위 유닛에서 찾기
             if isinstance(node, OrganizationGroup):
-                part = remaining_parts[0]  # 현재 찾고 있는 부분
+                part = remaining_parts[0]
 
-                # 하위 유닛에서 찾기
                 if part in node.subunits:
                     queue.append(
                         (node.subunits[part], remaining_parts[1:])
-                    )  # 하위 유닛으로 재귀적 탐색
+                    )
                 else:
-                    # 하위 유닛에 없는 경우, 트리 전체에서 이름으로 탐색
                     candidates = self._search_by_name(self.root, part)
 
                     for candidate in candidates:
                         queue.append(
                             (candidate, remaining_parts[1:])
-                        )  # 재귀적으로 나머지 part 탐색
+                        )
 
-        return None  # 찾지 못한 경우 None 반환
+        return None
 
     def _search_by_name(
         self, node: Union[OrganizationGroup, OrganizationUnit], query: str
@@ -278,7 +274,6 @@ def read_school_info_meta(path: str) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    # 학교 조직 구조를 불러옴
     school_structure = UniversityStructure.from_dict(Config.get_school_info_file())
 
     print(school_structure.get_unit("단과대학/SW대학/컴퓨터공학부"))
