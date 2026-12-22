@@ -253,6 +253,23 @@ def _is_valid_on(valid_from: str | None, valid_to: str | None, md: str) -> bool:
     return valid_to is not None and md <= valid_to
 
 
+def season_on(on_date: date) -> str | None:
+    """조회일의 계절('학기중'/'방학중'). 달력(shuttle_seasons.json)에 근거가 없으면 None.
+
+    Args:
+        on_date: 조회일.
+
+    Returns:
+        시작일이 조회일 이전인 마지막 항목의 계절. 첫 항목보다 이르면 None.
+    """
+    hit = [
+        s
+        for d, s in _load_json(Config.SHUTTLE_SEASONS_PATH)["starts"]
+        if d <= on_date.isoformat()
+    ]
+    return hit[-1] if hit else None
+
+
 def _trip_on(t: dict, doc: dict, on_date: date) -> bool:
     """trip이 조회일에 운행하는지(연도 포함).
 
@@ -269,12 +286,18 @@ def _trip_on(t: dict, doc: dict, on_date: date) -> bool:
     rng = doc_range(doc, on_date)
     if rng is not None and not rng[0] <= on_date <= rng[1]:
         return False
+    # 파서가 쪽 제목으로 붙인 계절 표시. 기간(MM-DD)이 없는 편만 달력으로 거른다.
+    season = t.get("period_note") if not t.get("valid_from") else None
+    if season in SEASONS and season_on(on_date) not in (None, season):
+        return False
     vf, vt = t.get("valid_from"), t.get("valid_to")
     if vf is None or vt is None or not _is_md_pair(vf, vt) or doc.get("valid_from"):
         return _is_valid_on(vf, vt, on_date.strftime("%m-%d"))
     start, end = _resolve(vf, vt, _base(doc, on_date))
     return start <= on_date <= end
 
+
+SEASONS = ("학기중", "방학중")
 
 DAY_TYPES = {  # 응답 day_type → 그날 쓰는 원문 운행일. '주말' 표는 토·일 양쪽.
     "weekday": {"평일"},
@@ -368,6 +391,7 @@ def timetable_version(doc: dict, stops: list[dict], needs_review: bool) -> str:
         "stops": stops,
         "needs_review": needs_review,
         "holidays": holiday_table(),
+        "seasons": _load_json(Config.SHUTTLE_SEASONS_PATH)["starts"],
     }
     raw = json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode()).hexdigest()[:16]

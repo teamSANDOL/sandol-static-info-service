@@ -42,6 +42,9 @@ INT = re.compile(r"^\d{1,2}$")
 # '9.1 ~ 12.22', '6/23~8/31' 같은 운행 기간. 시각(HH:MM)과 구분자가 달라 섞이지 않습니다.
 PERIOD = re.compile(r"(\d{1,2})[./](\d{1,2})\s*~\s*(\d{1,2})[./](\d{1,2})")
 
+# 쪽 제목 '◈ 방학중 셔틀버스 시간표 ◈'. 첫 일치만 씁니다(쪽 끝 '학기중 … (다음페이지)'와 구분).
+SEASON_TITLE = re.compile(r"(방학중|학기중)\s*셔틀버스\s*시간표")
+
 DIR_OUT = "본교 → 정왕역"  # 학교 출발 (하교)
 DIR_IN = "정왕역 → 본교"  # 정왕역 출발 (등교)
 
@@ -906,6 +909,7 @@ def parse_shuttle_pdf(
             days |= _header_days(text)
             day = _day_type(text)
             valid_from, valid_to = _period(text)
+            season = SEASON_TITLE.search(text)
 
             page_trips: list[dict] = []
             hc = _hour_column(page, words)
@@ -918,6 +922,10 @@ def parse_shuttle_pdf(
             for t in page_trips:
                 t["valid_from"] = valid_from
                 t["valid_to"] = valid_to
+                if (
+                    season and not valid_from
+                ):  # 기간이 없을 때만: 학기·방학 구분은 달력(shuttle_seasons.json)이 정함
+                    t["period_note"] = season.group(1)
             trips += page_trips
 
     kept = [t for t in trips if t["direction"] in SHUTTLE_DIRECTIONS]
