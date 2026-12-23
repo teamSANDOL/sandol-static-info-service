@@ -81,3 +81,47 @@ def test_new_semester_switches_back():
 
 def test_unknown_season_before_calendar_shows_everything():
     assert sch.season_on(date(2026, 8, 31)) is None
+
+
+def test_vacation_user_doc_and_pdf_doc_do_not_overlap_or_duplicate():
+    """운영 구성: 방학 기간 관리자 문서(방학중 쪽만) + 기간 없는 PDF 문서가 함께 있을 때."""
+    pdf = _doc()
+    vac = {
+        **pdf,
+        "place": "vac",
+        "source": "user",
+        "valid_from": "2026-12-23",
+        "valid_to": "2027-03-01",
+        "updated_at": "2026-12-23T02:00:00+00:00",
+        "trips": [t for t in pdf["trips"] if t["period_note"] == "방학중"],
+    }
+    store = {"pdf": pdf, "vac": vac}
+    for day, picked in (
+        (date(2026, 12, 23), "vac"),
+        (date(2027, 3, 1), "vac"),
+        (date(2027, 3, 2), "pdf"),
+    ):
+        assert sch.pick_document(store, day)["place"] == (
+            "vac" if picked == "vac" else "x"
+        )
+        resp = sch.build_timetable(sch.pick_document(store, day), day)
+        for r in resp["routes"]:
+            for d in r["directions"]:
+                keys = [
+                    (s.get("time"), s.get("start"), s.get("end")) for s in d["segments"]
+                ]
+                assert len(keys) == len(set(keys))
+    resp = sch.build_timetable(vac, date(2027, 1, 15))
+    assert [t for t in _times(resp, "main_out")[0] if t.startswith("09:")] == [
+        "09:00",
+        "09:10",
+        "09:20",
+        "09:30",
+    ]
+    # 3/2 이후 PDF 문서는 학기중만
+    resp = sch.build_timetable(pdf, date(2027, 3, 2))
+    assert [t for t in _times(resp, "main_out")[0] if t.startswith("09:")] == [
+        "09:00",
+        "09:20",
+        "09:40",
+    ]
