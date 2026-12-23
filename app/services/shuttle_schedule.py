@@ -262,11 +262,8 @@ def season_on(on_date: date) -> str | None:
     Returns:
         시작일이 조회일 이전인 마지막 항목의 계절. 첫 항목보다 이르면 None.
     """
-    hit = [
-        s
-        for d, s in _load_json(Config.SHUTTLE_SEASONS_PATH)["starts"]
-        if d <= on_date.isoformat()
-    ]
+    starts = sorted(_load_json(Config.SHUTTLE_SEASONS_PATH).get("starts", []))
+    hit = [name for start, name in starts if start <= on_date.isoformat()]
     return hit[-1] if hit else None
 
 
@@ -287,7 +284,10 @@ def _trip_on(t: dict, doc: dict, on_date: date) -> bool:
     if rng is not None and not rng[0] <= on_date <= rng[1]:
         return False
     # 파서가 쪽 제목으로 붙인 계절 표시. 기간(MM-DD)이 없는 편만 달력으로 거른다.
-    season = t.get("period_note") if not t.get("valid_from") else None
+    # 관리자가 문서 기간(YYYY-MM-DD)을 정한 문서는 그 기간이 우선이라 달력을 쓰지 않는다.
+    season = (
+        None if doc.get("valid_from") or t.get("valid_from") else t.get("period_note")
+    )
     if season in SEASONS and season_on(on_date) not in (None, season):
         return False
     vf, vt = t.get("valid_from"), t.get("valid_to")

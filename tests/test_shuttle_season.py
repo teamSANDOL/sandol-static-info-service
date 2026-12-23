@@ -1,5 +1,6 @@
 """한 PDF에 방학중(1쪽)·학기중(2쪽)이 함께 있고 기간 표기가 없을 때 계절별로 갈라 내는지 확인."""
 
+import json
 import os
 import sys
 import tempfile
@@ -125,3 +126,35 @@ def test_vacation_user_doc_and_pdf_doc_do_not_overlap_or_duplicate():
         "09:20",
         "09:40",
     ]
+
+
+def test_calendar_file_is_wellformed():
+    starts = json.load(open(sch.Config.SHUTTLE_SEASONS_PATH, encoding="utf-8"))[
+        "starts"
+    ]
+    assert starts == sorted(starts)
+    assert all(name in sch.SEASONS and date.fromisoformat(d) for d, name in starts)
+    assert dict(starts)["2026-12-23"] == "방학중"
+
+
+def test_admin_doc_with_own_period_ignores_calendar():
+    pdf = _doc()
+    doc = {
+        **pdf,
+        "source": "user",
+        "valid_from": "2027-06-23",
+        "valid_to": "2027-08-31",
+    }
+    resp = sch.build_timetable(
+        doc, date(2027, 7, 1)
+    )  # 달력상 학기중이어도 방학중 편이 나온다
+    nine = [t for t in _times(resp, "main_out")[0] if t.startswith("09:")]
+    assert (
+        "09:10" in nine and "09:40" in nine
+    )  # 관리자가 정한 기간이면 달력으로 거르지 않는다
+
+
+def test_vacation_first_day_counts():
+    resp = sch.build_timetable(_doc(), date(2026, 12, 23))
+    assert len(_times(resp, "main_out")[0]) == 41
+    assert len(_times(resp, "main_in")[0]) == 33
